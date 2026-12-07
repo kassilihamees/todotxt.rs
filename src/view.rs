@@ -132,7 +132,66 @@ pub(crate) fn compare_text(a: &str, b: &str) -> Ordering {
         _ => a.to_lowercase().cmp(&b.to_lowercase()),
     }
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub(crate) fn compare_text(a: &str, b: &str) -> Ordering {
+    use std::{ffi::CString, ptr};
+
+    unsafe extern "C" {
+        fn strcoll_l(
+            a: *const libc::c_char,
+            b: *const libc::c_char,
+            locale: libc::locale_t,
+        ) -> libc::c_int;
+    }
+
+    struct Locale(libc::locale_t);
+    impl Drop for Locale {
+        fn drop(&mut self) {
+            // SAFETY: this wrapper owns a non-null locale returned by newlocale.
+            unsafe { libc::freelocale(self.0) };
+        }
+    }
+
+    thread_local! {
+        static LOCALE: Option<Locale> = {
+            // SAFETY: empty locale selects the environment. The null base creates
+            // an independent locale without modifying the process locale.
+            let locale = unsafe {
+                libc::newlocale(libc::LC_COLLATE_MASK, c"".as_ptr(), ptr::null_mut())
+            };
+            if locale.is_null() {
+                None
+            } else {
+                Some(Locale(locale))
+            }
+        };
+    }
+
+    LOCALE.with(|locale| {
+        let Some(locale) = locale else {
+            return a.cmp(b);
+        };
+        // Split embedded NULs so every comparison follows the same ordering.
+        let mut a_parts = a.split('\0');
+        let mut b_parts = b.split('\0');
+        loop {
+            match (a_parts.next(), b_parts.next()) {
+                (Some(a), Some(b)) => {
+                    let a = CString::new(a).expect("segment has no NUL");
+                    let b = CString::new(b).expect("segment has no NUL");
+                    // SAFETY: both strings and the locale live through this call.
+                    let order = unsafe { strcoll_l(a.as_ptr(), b.as_ptr(), locale.0) }.cmp(&0);
+                    if order != Ordering::Equal {
+                        return order;
+                    }
+                }
+                (a, b) => return a.is_some().cmp(&b.is_some()),
+            }
+        }
+    })
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub(crate) fn compare_text(a: &str, b: &str) -> Ordering {
     a.to_lowercase().cmp(&b.to_lowercase())
 }

@@ -1,4 +1,4 @@
-use chrono::{Duration, Local, NaiveDate};
+use chrono::{Datelike, Duration, Local, Months, NaiveDate};
 use eframe::egui::{self, Color32, FontId, Key, RichText, Stroke, Vec2};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -18,7 +18,7 @@ enum Dialog {
     Delete,
     Append(String),
     Priority(String),
-    Date(&'static str, String),
+    Date(&'static str, String, Option<NaiveDate>),
     Postpone(&'static str, String),
     Filters(Box<Settings>),
     Options(Box<Settings>),
@@ -91,7 +91,6 @@ impl Desktop {
         config: Option<PathBuf>,
         demo: bool,
     ) -> Self {
-        configure_style(&cc.egui_ctx);
         let config_dir = config.unwrap_or_else(|| {
             directories::ProjectDirs::from("", "", "todotxt.rs")
                 .map(|p| p.config_dir().to_owned())
@@ -133,6 +132,7 @@ impl Desktop {
         } else {
             path.or_else(|| settings.file.clone())
         };
+        configure_style(&cc.egui_ctx, &settings);
         let mut app = Self {
             settings,
             config_dir,
@@ -473,6 +473,7 @@ impl Desktop {
                     } else {
                         date
                     },
+                    None,
                 ));
             }
             Action::ShiftDate(key, days) => {
@@ -1098,6 +1099,7 @@ impl Desktop {
     fn task_list(&mut self, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing = Vec2::ZERO;
         let rows = self.rows.clone();
+        let synthesize_italic = self.settings.font_italic && !has_italic_face(&self.settings);
         let grouped = self.settings.grouping
             && !matches!(self.settings.sort, Sort::File | Sort::Alphabetical);
         let scroll = if self.settings.word_wrap {
@@ -1119,7 +1121,7 @@ impl Desktop {
                                 RichText::new(name)
                                     .size(self.settings.font_size)
                                     .strong()
-                                    .family(egui::FontFamily::Name("system-bold".into())),
+                                    .family(task_font_family(true)),
                             ));
                             ui.add_space(3.0);
                             alternate = 0;
@@ -1151,7 +1153,13 @@ impl Desktop {
                             } else {
                                 f32::INFINITY
                             };
-                            let (job, links) = task_layout(&task, &self.settings, color, max_width);
+                            let (job, links) = task_layout(
+                                &task,
+                                &self.settings,
+                                color,
+                                max_width,
+                                synthesize_italic,
+                            );
                             let galley = ui.fonts_mut(|f| f.layout_job(job));
                             let width = ui.available_width().max(galley.size().x + indent + 4.0);
                             let (rect, response) = ui.allocate_exact_size(
@@ -1310,15 +1318,49 @@ impl Desktop {
                     ui.label("Priority (A–Z), or leave blank to remove:");
                     dialog_input(ui, text, 80.0, &mut self.dialog_focus);
                 }
-                Dialog::Date(key, text) => {
+                Dialog::Date(key, text, month) => {
                     ui.heading(if *key == "due" {
                         "Set Due Date"
                     } else {
                         "Set Threshold Date"
                     });
                     ui.label("Date (YYYY-MM-DD, today, tomorrow, or weekday):");
+                    let selected = resolve_date(text.trim(), self.date);
+                    if month.is_none() && ui.memory(|m| m.has_focus(egui::Id::new("dialog_input"))) {
+                        let shift = ui.input_mut(|input| {
+                            if input.consume_key(egui::Modifiers::NONE, Key::ArrowUp) {
+                                1
+                            } else if input.consume_key(egui::Modifiers::NONE, Key::ArrowDown) {
+                                -1
+                            } else {
+                                0
+                            }
+                        });
+                        if shift != 0 && let Some(date) = selected.unwrap_or(self.date).checked_add_signed(Duration::days(shift)) {
+                            *text = date.to_string();
+                        }
+                    }
                     dialog_input(ui, text, f32::INFINITY, &mut self.dialog_focus);
-                    if resolve_date(text, self.date).is_none() {
+                    ui.horizontal(|ui| {
+                        if ui.selectable_label(month.is_some(), "Calendar").clicked() {
+                            *month = if month.is_some() {
+                                None
+                            } else {
+                                resolve_date(text.trim(), self.date).unwrap_or(self.date).with_day(1)
+                            };
+                        }
+                        if ui.button("Today").clicked() {
+                            *text = self.date.to_string();
+                            *month = None;
+                        }
+                    });
+                    if let Some(view) = month
+                        && let Some(date) = month_calendar(ui, view, resolve_date(text.trim(), self.date))
+                    {
+                        *text = date.to_string();
+                        *month = None;
+                    }
+                    if resolve_date(text.trim(), self.date).is_none() {
                         ui.colored_label(Color32::RED, "Enter a valid date.");
                     }
                 }
@@ -1407,6 +1449,7 @@ impl Desktop {
                         &mut s.auto_archive_path,
                         "Automatically select archive path (done.txt)",
                     );
+                    task_font_options(ui, s);
                     ui.horizontal(|ui| {
                         ui.label("Task font size");
                         ui.add(egui::DragValue::new(&mut s.font_size).range(8.0..=96.0));
@@ -1482,9 +1525,13 @@ impl Desktop {
                 }
             });
             if ui.input(|i| i.key_pressed(Key::Escape)) {
-                cancelled = true;
+                if let Dialog::Date(_, _, month @ Some(_)) = &mut dialog {
+                    *month = None;
+                } else {
+                    cancelled = true;
+                }
             }
-            if !matches!(dialog, Dialog::Filters(_) | Dialog::Options(_))
+            if !matches!(dialog, Dialog::Filters(_) | Dialog::Options(_) | Dialog::Date(_, _, Some(_)))
                 && ui.input(|i| i.key_pressed(Key::Enter))
             {
                 accepted = true;
@@ -1516,7 +1563,7 @@ impl Desktop {
                     }
                     self.apply(|t| Some(t.with_priority(value)));
                 }
-                Dialog::Date(key, text) => {
+                Dialog::Date(key, text, _) => {
                     let Some(date) = resolve_date(text.trim(), self.date) else {
                         self.dialog = Some(dialog);
                         return;
@@ -1544,6 +1591,17 @@ impl Desktop {
                     self.save_settings();
                 }
                 Dialog::Options(settings) => {
+                    if (
+                        self.settings.font_family.as_str(),
+                        self.settings.font_weight,
+                        self.settings.font_italic,
+                    ) != (
+                        settings.font_family.as_str(),
+                        settings.font_weight,
+                        settings.font_italic,
+                    ) {
+                        configure_style(ctx, settings);
+                    }
                     self.settings = *settings.clone();
                     if let Some(document) = &mut self.document {
                         document.save_method = self.settings.save_method;
@@ -1671,6 +1729,7 @@ fn task_layout(
     settings: &Settings,
     color: Color32,
     width: f32,
+    italics: bool,
 ) -> (egui::text::LayoutJob, Links) {
     use egui::text::{LayoutJob, TextFormat};
     let mut job = LayoutJob::default();
@@ -1684,9 +1743,9 @@ fn task_layout(
             || token.starts_with("ftp://")
             || token.starts_with("www.");
         let mut format = TextFormat {
-            font_id: FontId::proportional(settings.font_size),
+            font_id: FontId::new(settings.font_size, task_font_family(false)),
             color,
-            italics: settings.font_italic,
+            italics,
             underline: if settings.font_underline {
                 Stroke::new(1.0_f32, color)
             } else {
@@ -1716,7 +1775,7 @@ fn task_layout(
             &word[token.len()..],
             0.0,
             TextFormat {
-                font_id: FontId::proportional(settings.font_size),
+                font_id: FontId::new(settings.font_size, task_font_family(false)),
                 color,
                 ..Default::default()
             },
@@ -1725,7 +1784,118 @@ fn task_layout(
     }
     (job, links)
 }
-fn configure_style(ctx: &egui::Context) {
+fn month_calendar(
+    ui: &mut egui::Ui,
+    month: &mut NaiveDate,
+    selected: Option<NaiveDate>,
+) -> Option<NaiveDate> {
+    ui.horizontal(|ui| {
+        if ui.button("?").on_hover_text("Previous month").clicked()
+            && let Some(previous) = month.checked_sub_months(Months::new(1))
+        {
+            *month = previous;
+        }
+        ui.label(month.format("%B %Y").to_string());
+        if ui.button("?").on_hover_text("Next month").clicked()
+            && let Some(next) = month.checked_add_months(Months::new(1))
+        {
+            *month = next;
+        }
+    });
+    let offset = i64::from(month.weekday().num_days_from_monday());
+    egui::Grid::new("date_calendar")
+        .min_col_width(29.0)
+        .show(ui, |ui| {
+            for weekday in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] {
+                ui.label(weekday);
+            }
+            ui.end_row();
+            let mut chosen = None;
+            for week in 0..6 {
+                for weekday in 0..7 {
+                    let date =
+                        month.checked_add_signed(Duration::days(week * 7 + weekday - offset));
+                    if let Some(date) = date.filter(|date| date.month() == month.month()) {
+                        if ui
+                            .selectable_label(Some(date) == selected, date.day().to_string())
+                            .clicked()
+                        {
+                            chosen = Some(date);
+                        }
+                    } else {
+                        ui.label("");
+                    }
+                }
+                ui.end_row();
+            }
+            chosen
+        })
+        .inner
+}
+
+fn system_fonts() -> &'static fontdb::Database {
+    static FONTS: std::sync::OnceLock<fontdb::Database> = std::sync::OnceLock::new();
+    FONTS.get_or_init(|| {
+        let mut db = fontdb::Database::new();
+        db.load_system_fonts();
+        db
+    })
+}
+
+fn task_font_family(bold: bool) -> egui::FontFamily {
+    egui::FontFamily::Name(if bold { "task-bold" } else { "task-regular" }.into())
+}
+
+fn task_face(settings: &Settings, bold: bool) -> Option<(fontdb::ID, fontdb::Style)> {
+    let db = system_fonts();
+    let fallbacks = ["Segoe UI", "Noto Sans", "DejaVu Sans"];
+    let mut families = vec![fontdb::Family::Name(&settings.font_family)];
+    families.extend(fallbacks.iter().map(|name| fontdb::Family::Name(name)));
+    let id = db.query(&fontdb::Query {
+        families: &families,
+        weight: fontdb::Weight(if bold {
+            settings.font_weight.max(700)
+        } else {
+            settings.font_weight
+        } as u16),
+        style: if settings.font_italic {
+            fontdb::Style::Italic
+        } else {
+            fontdb::Style::Normal
+        },
+        ..Default::default()
+    })?;
+    Some((id, db.face(id)?.style))
+}
+
+fn has_italic_face(settings: &Settings) -> bool {
+    task_face(settings, false).is_some_and(|(_, style)| style != fontdb::Style::Normal)
+}
+
+fn task_font_options(ui: &mut egui::Ui, settings: &mut Settings) {
+    ui.horizontal(|ui| {
+        ui.label("Task font");
+        egui::ComboBox::from_id_salt("task_font_family")
+            .selected_text(&settings.font_family)
+            .show_ui(ui, |ui| {
+                let names: BTreeSet<_> = system_fonts()
+                    .faces()
+                    .filter_map(|face| face.families.first().map(|(name, _)| name))
+                    .collect();
+                for name in names {
+                    ui.selectable_value(&mut settings.font_family, name.clone(), name);
+                }
+            });
+        ui.label("Weight");
+        ui.add(
+            egui::DragValue::new(&mut settings.font_weight)
+                .range(100..=900)
+                .speed(10.0),
+        );
+    });
+}
+
+fn configure_style(ctx: &egui::Context, settings: &Settings) {
     ctx.set_visuals(egui::Visuals::light());
     let mut fonts = egui::FontDefinitions::default();
     let candidates = if cfg!(windows) {
@@ -1751,28 +1921,24 @@ fn configure_style(ctx: &egui::Context) {
             break;
         }
     }
-    let bold_candidates = if cfg!(windows) {
-        vec!["C:/Windows/Fonts/segoeuib.ttf"]
-    } else {
-        vec![
-            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        ]
-    };
-    let mut bold_family = fonts.families[&egui::FontFamily::Proportional].clone();
-    for path in bold_candidates {
-        if let Ok(bytes) = fs::read(path) {
-            fonts.font_data.insert(
-                "system-bold".to_owned(),
-                std::sync::Arc::new(egui::FontData::from_owned(bytes)),
-            );
-            bold_family.insert(0, "system-bold".to_owned());
-            break;
+    for bold in [false, true] {
+        let mut family = fonts.families[&egui::FontFamily::Proportional].clone();
+        let db = system_fonts();
+        if let Some((id, _)) = task_face(settings, bold) {
+            let name = if bold { "task-bold" } else { "task-regular" };
+            if let Some(font) = db.with_face_data(id, |bytes, index| {
+                let mut font = egui::FontData::from_owned(bytes.to_vec());
+                font.index = index;
+                font
+            }) {
+                fonts
+                    .font_data
+                    .insert(name.into(), std::sync::Arc::new(font));
+                family.insert(0, name.into());
+            }
         }
+        fonts.families.insert(task_font_family(bold), family);
     }
-    fonts
-        .families
-        .insert(egui::FontFamily::Name("system-bold".into()), bold_family);
     ctx.set_fonts(fonts);
     ctx.style_mut(|s| {
         for text_style in [
@@ -1816,7 +1982,7 @@ mod gui_tests {
             let path = dir.path().join("todo.txt");
             fs::write(&path, "(A) first +test\nsecond @home\n").unwrap();
             let ctx = egui::Context::default();
-            configure_style(&ctx);
+            configure_style(&ctx, &Settings::default());
             let mut app = Desktop {
                 settings: Settings::default(),
                 config_dir: dir.path().to_owned(),
@@ -2053,6 +2219,20 @@ mod gui_tests {
             .expect("status is rendered");
         assert!(status.1.bottom() <= 1006.0, "{:?}", status.1);
         assert!(texts.iter().any(|(s, _)| s == "(A) first +test"));
+    }
+
+    #[test]
+    fn date_dialog_arrows_edit_the_draft_until_confirmed() {
+        let mut h = Harness::new();
+        let original = h.file();
+        h.key(Key::S);
+        h.text("2028-02-29");
+        h.key(Key::ArrowUp);
+        h.key(Key::ArrowDown);
+        h.key(Key::ArrowDown);
+        assert_eq!(h.file(), original);
+        h.key(Key::Enter);
+        assert!(h.file().contains("due:2028-02-28"));
     }
 
     #[test]

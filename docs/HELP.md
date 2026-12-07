@@ -15,7 +15,9 @@ I sets priority A–Z; blank removes it. Alt+Up/Down raises/lowers priority.
 Alt+Left/Right removes priority. S sets due date; Ctrl+S sets threshold date.
 Windows date dialogs offer a calendar dropdown; T selects today and Up/Down
 changes the date by one day while the calendar is closed. Enter accepts; Escape cancels.
-Portable date dialogs currently use text input.
+Portable date dialogs offer a Calendar button, a Today button and text entry.
+Up/Down moves the date by one day while the text field has focus.
+Portable Options lets you choose an installed task font and weight.
 P postpones due date; Ctrl+Alt+P postpones threshold date.
 Ctrl+Alt+Up/Down shifts due date; Ctrl+Up/Down shifts threshold date.
 Left/Right with the same modifiers removes the date.

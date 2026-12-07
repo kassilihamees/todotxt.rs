@@ -556,3 +556,19 @@ the todo.txt-cli dorecur documentation and examples. Recorded the base format,
 clients and open design questions in [FORMAT-EXTENSIONS.md](FORMAT-EXTENSIONS.md).
 Linked the deferred recurrence tasks to those notes. No application behavior
 changed; this is research for future work after parity.
+
+## Portable date, font and sorting parity
+
+The portable due and threshold dialogs offer a month grid, a Today button and
+one-day changes with Up/Down in the text field. Date edits are saved when the
+dialog is confirmed. The existing relative date entry is still available.
+Portable Options now applies the installed font family and closest available
+weight to task rows and uses bold faces for group headers. Preferences are
+shared with the native Windows frontend. Linux uses system collation for
+alphabetical, project and context comparisons, with ordinal fallback when the
+configured locale cannot be loaded.
+
+A Windows headless regression covers a leap-day transition and confirms that
+arrow keys edit the draft until confirmation. The Linux desktop review is
+still tracked in BACKLOG.md. This Windows host reports that WSL2 requires
+virtualization support before it can run a distro.

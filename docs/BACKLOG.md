@@ -37,14 +37,13 @@ requirements in the notes below it.
 - [x] (B) **Use a calendar picker in Windows date dialogs.**
   Restore calendar selection and T/Up/Down shortcuts for due and threshold dates.
 
-- [ ] (B) **Add calendar selection to portable date dialogs.**
-  The original uses a date picker. The Windows frontend now has a native one;
-  portable date dialogs still use text input and need calendar selection.
+- [x] (B) **Add calendar selection to portable date dialogs.**
+  Use the month calendar for due and threshold dates. Text entry remains available.
 
-- [ ] (B) **Add font-family selection to the portable UI.**
+- [x] (B) **Add font-family selection to the portable UI.**
   Preserve compatibility with the shared font preferences and native frontend.
 
-- [ ] (B) **Add font-weight selection to the portable UI.**
+- [x] (B) **Add font-weight selection to the portable UI.**
   Expose the existing shared weight preference and apply it consistently.
 
 - [ ] (B) **Add Linux system-tray support.**
@@ -72,9 +71,9 @@ requirements in the notes below it.
   Check the advertised version and offer a website link. This is not an
   automatic update installer.
 
-- [ ] (B) **Match Linux task sorting to the user's locale.**
-  Review deterministic ordering against the original's culture-sensitive
-  comparisons.
+- [x] (B) **Match Linux task sorting to the user's locale.**
+  Use the active Linux collation locale for alphabetical, project and context
+  comparisons. Compare desktop behavior during the Linux validation pass.
 
 - [ ] (A) **Test direct saves and recovery on the affected rclone mount.**
   The maintainer considers the file issue resolved for now (2026-11-10).

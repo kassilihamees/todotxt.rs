@@ -306,12 +306,11 @@ embedded preview or exact paper layout is out of scope. Printer cancellation
 was exercised; physical printing has not been validated.
 
 Donations are closed by maintainer decision; no donation menu is planned.
-Linux tray/global hotkey integration and full portable font-family selection
-remain outstanding. The original optional update notification is not implemented:
+Linux tray and global hotkey integration remain outstanding. The original optional update notification is not implemented:
 it checked a published application version and offered a website link, without
 downloading or installing updates. This is unrelated to todo.txt auto-refresh.
-Windows alphabetical/project/context ordering now uses the user's Windows
-locale; Linux retains deterministic lowercase ordering.
+Alphabetical, project and context sorting use the system locale on Windows and
+Linux. The portable frontend supports installed task fonts and weight selection.
 Some malformed-text parsing quirks are not
 intentionally reproduced.
 

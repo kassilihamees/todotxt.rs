@@ -65,13 +65,13 @@ failure. The maintainer paused this investigation and removed the probe release.
 | Windows menus, editor, list, status, owned dialogs | Native controls implemented; remaining WPF metric/dialog differences |
 | Windows resize, maximize, taskbar minimize, restore | Native release smoke check passes; task text reflows when wrapping is enabled |
 | Windows system tray, minimize-on-close, global Ctrl+Alt+M | Implemented; native minimize/restore/close/forced-exit and hotkey message routing and local Windows keyboard-input delivery pass; Linux integration remains |
-| Font selection, filter suggestions, debug logging | Windows native full font chooser; scrolling ten-field filter form with suggestions; portable size/effects/color and filter suggestions; optional action log |
+| Font selection, filter suggestions, debug logging | Windows native full font chooser; scrolling ten-field filter form with suggestions; portable family/weight/size/effects/color and filter suggestions; optional action log |
 | Printing and calendar | Finished: maintainer accepts the native Windows printer dialog and shared HTML preview; embedded preview/exact paper layout are excluded. Title-bar calendar matches the seven-day toggle |
 | Donations | Finished by maintainer decision: donation UI is intentionally omitted |
-| Update notification and locale collation | Original optional version check/website link is not implemented; it is not an automatic installer. Windows culture ordering implemented, Linux deterministic ordering retained |
+| Update notification and locale collation | Original optional version check/website link is not implemented; it is not an automatic installer. Windows and Linux use their system collation |
 | Linux runtime, desktop integration, exact visual/interaction comparison | Still needs validation; portable frontend is present |
 
-Remaining parity work includes portable font-family/weight selection, Linux
+Remaining parity work includes Linux
 tray/global hotkey integration, and systematic visual/runtime comparison on both
 platforms. The original optional update notification remains unimplemented. Deferred ideas in `BACKLOG.md` remain out of scope.
 
@@ -79,9 +79,8 @@ Implementation and validation status is recorded in `PROGRESS.md`. The working
 port implements the main task/file workflows, eight sorts, grouping, filters,
 presets, date/priority shortcuts, suggestions and configurable rendering.
 
-Known gaps: optional update notification, full portable font-family/weight
-selection, Linux tray/global hotkey and
-locale-dependent collation, desktop theming and exact WPF metrics.
+Known gaps include the optional update notification, Linux tray and global
+hotkey support, desktop theming, and exact WPF metrics.
 Blank lines and untouched whitespace are retained even when hidden. A changed source
 refuses writes instead of silently reloading and matching raw task strings.
 See the root README for actual feature details and recovery instructions.
@@ -177,5 +176,19 @@ Upstream SetDueDateDialog uses a WPF DatePicker, not a plain text prompt.
 Windows due/threshold dialogs now use the native date/time picker with a calendar
 dropdown, ISO date display, T for today and Up/Down for one-day changes when the
 calendar is closed. Enter accepts and Escape cancels; the open calendar keeps
-its native navigation. Portable date dialogs still use text input; calendar
-selection there is explicitly outstanding.
+its native navigation. The portable dialogs also provide a month calendar,
+a Today button, and Up/Down in the date field. Relative text entry remains available.
+
+
+## Portable font selection and Linux sorting
+
+Portable Options can select an installed font family and a weight from 100 to
+900. The renderer uses the closest installed face, with fallback fonts for
+missing families or glyphs. Task rows and group heads share the selected family,
+while headers request at least bold weight. The settings use the same fields as
+the Windows font chooser.
+
+Linux uses the collation locale selected by LC_ALL, LC_COLLATE, or LANG, with
+ordinal ordering if locale data cannot be loaded. The locale is local to the
+comparator and leaves global process settings alone. Exact ordering can differ
+between Linux and Windows locale data.
