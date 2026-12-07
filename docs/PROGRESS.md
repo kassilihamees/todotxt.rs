@@ -547,3 +547,12 @@ Linux desktop runtime remains unvalidated.
 The optimized release build now succeeds and updates
 target/release/todotxt-rs.exe after the maintainer closed the project instance.
 No user application was stopped or launched for this rebuild.
+
+## 2026-12-07: extension-format research
+
+Reviewed the todo.txt format README, SwiftoDo syntax and recurrence pages, and
+the todo.txt-cli dorecur documentation and examples. Recorded the base format,
+`key:value` extension boundary, normal/strict recurrence, differences between
+clients and open design questions in [FORMAT-EXTENSIONS.md](FORMAT-EXTENSIONS.md).
+Linked the deferred recurrence tasks to those notes. No application behavior
+changed; this is research for future work after parity.

@@ -119,10 +119,17 @@ an idea does not authorize its implementation automatically after parity.
 
 - [ ] (C) **Define recurring-task rules and metadata.**
   Decide compatible recurrence syntax, due/threshold date handling and
-  recurrence behavior; preserve the plain todo.txt format.
+  recurrence behavior; preserve the plain todo.txt format. Compare SwiftoDo
+  and todo.txt-cli dorecur in [FORMAT-EXTENSIONS.md](FORMAT-EXTENSIONS.md):
+  their normal/strict schedules broadly agree, but unitless intervals,
+  date-less tasks and creation-date policy differ. Decide late strict catch-up,
+  month-end/leap-day handling and malformed/duplicate tags explicitly.
 
 - [ ] (C) **Create the next recurring task when completing an occurrence.**
-  Implement the agreed recurrence rules using shared task logic.
+  Implement the agreed recurrence rules using shared task logic. Complete the
+  old occurrence and create the next one recoverably, including save failures,
+  retries, archiving and external changes. Keep GUI/future CLI/mobile behavior
+  consistent; see [FORMAT-EXTENSIONS.md](FORMAT-EXTENSIONS.md).
 
 - [ ] (D) **Raise dated-task priorities as deadlines approach.**
   Tasks with a threshold date initially have no priority. Increase priority as
