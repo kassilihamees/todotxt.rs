@@ -46,16 +46,21 @@ requirements in the notes below it.
 - [x] (B) **Add font-weight selection to the portable UI.**
   Expose the existing shared weight preference and apply it consistently.
 
-- [ ] (B) **Add Linux system-tray support.**
-  Support minimize/restore, close-to-tray and Exit; validate the desktop
-  environments supported.
+- [x] (B) **Add Linux system-tray support.**
+  StatusNotifierItem provides hide, restore, close-to-tray and Exit. Verify
+  behavior with the real Linux desktop task below.
 
-- [ ] (B) **Add Linux global-shortcut support.**
-  Integrate window hide/restore, report shortcut ownership conflicts, and
-  account for desktop support.
+- [x] (B) **Add X11 global-shortcut support.**
+  Ctrl+Alt+M toggles the window when Linux tray mode is enabled. Report
+  registration conflicts and keep the tray available.
+
+- [ ] (B) **Integrate Wayland global shortcuts.**
+  Use the desktop portal where supported and validate registration, restore
+  and activation on a real Wayland session.
 
 - [ ] (A) **Test the app on real Linux desktops.**
-  Exercise task editing, dialogs, resizing, shortcuts and file safety. Hosted
+  Exercise task editing, dialogs, resizing, tray restore and exit, shortcut
+  conflicts, and file safety. Hosted
   builds and headless GUI tests do not establish desktop runtime parity.
 
 - [ ] (B) **Compare the Windows UI with todotxt.net.**
@@ -67,7 +72,7 @@ requirements in the notes below it.
   the accepted printing and donation differences; do not reopen embedded
   print-preview work.
 
-- [ ] (C) **Add the optional new-version notification.**
+- [x] (C) **Add the optional new-version notification.**
   Check the advertised version and offer a website link. This is not an
   automatic update installer.
 

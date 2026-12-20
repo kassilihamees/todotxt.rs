@@ -43,6 +43,7 @@ pub struct Settings {
     pub minimize_to_tray: bool,
     pub minimize_on_close: bool,
     pub debug_logging: bool,
+    pub check_for_updates: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -78,6 +79,7 @@ impl Default for Settings {
             minimize_to_tray: false,
             minimize_on_close: false,
             debug_logging: false,
+            check_for_updates: false,
         }
     }
 }

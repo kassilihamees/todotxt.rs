@@ -572,3 +572,15 @@ A Windows headless regression covers a leap-day transition and confirms that
 arrow keys edit the draft until confirmation. The Linux desktop review is
 still tracked in BACKLOG.md. This Windows host reports that WSL2 requires
 virtualization support before it can run a distro.
+
+## 2026-12-20
+
+Both frontends now offer a startup update check. The option defaults off.
+A background request checks the project's latest stable GitHub release
+against the running version. Help links to its release page when a newer
+version is available.
+
+Linux tray mode uses StatusNotifierItem for hiding, restoring and exiting.
+The window is restored if the tray service disappears. X11 sessions register
+Ctrl+Alt+M and report shortcut conflicts. Real desktop validation and Wayland
+global shortcuts are tracked separately in BACKLOG.md.

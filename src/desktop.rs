@@ -43,6 +43,7 @@ enum Action {
     Calendar,
     Print,
     Log,
+    UpdateNotice,
     Copy,
     Paste,
     Cut,
@@ -61,6 +62,9 @@ enum Action {
 }
 pub struct Desktop {
     settings: Settings,
+    updates: crate::updates::Notice,
+    #[cfg(target_os = "linux")]
+    shell: crate::linux_shell::Integration,
     config_dir: PathBuf,
     document: Option<Document>,
     tasks: Vec<(usize, Task)>,
@@ -134,7 +138,10 @@ impl Desktop {
         };
         configure_style(&cc.egui_ctx, &settings);
         let mut app = Self {
+            updates: crate::updates::Notice::startup(settings.check_for_updates),
             settings,
+            #[cfg(target_os = "linux")]
+            shell: Default::default(),
             config_dir,
             document: None,
             tasks: Vec::new(),
@@ -166,8 +173,20 @@ impl Desktop {
         if let Some(path) = chosen {
             app.load(path);
         }
+        #[cfg(target_os = "linux")]
+        if app.settings.minimize_to_tray {
+            app.configure_shell(&cc.egui_ctx);
+        }
         app
     }
+
+    #[cfg(target_os = "linux")]
+    fn configure_shell(&mut self, ctx: &egui::Context) {
+        if let Err(error) = self.shell.configure(ctx, self.settings.minimize_to_tray) {
+            self.fail(error);
+        }
+    }
+
     fn fail(&mut self, error: impl std::fmt::Display) {
         let message = error.to_string();
         if fs::create_dir_all(&self.config_dir).is_ok() {
@@ -532,6 +551,11 @@ impl Desktop {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
             }
             Action::Print => self.print(),
+            Action::UpdateNotice => {
+                if let Err(error) = open::that(crate::updates::RELEASE_PAGE) {
+                    self.fail(error);
+                }
+            }
             Action::Log => {
                 let path = self.config_dir.join("error.log");
                 if !path.exists() {
@@ -575,7 +599,12 @@ impl Desktop {
                 }
                 Err(e) => self.fail(e),
             },
-            Action::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            Action::Exit => {
+                #[cfg(target_os = "linux")]
+                self.shell.exit(ctx);
+                #[cfg(not(target_os = "linux"))]
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
             _ => {}
         }
         if self.dialog.is_some() {
@@ -965,6 +994,15 @@ impl Desktop {
             );
             ui.menu_button("Help", |ui| {
                 menu(ui, "About / Help", "?", Action::Help, &mut chosen);
+                if self.updates.available() {
+                    menu(
+                        ui,
+                        "View New Release",
+                        "",
+                        Action::UpdateNotice,
+                        &mut chosen,
+                    );
+                }
                 menu(ui, "View Error Log", "", Action::Log, &mut chosen);
                 menu(ui, "Show Calendar", "", Action::Calendar, &mut chosen);
             });
@@ -1449,6 +1487,13 @@ impl Desktop {
                         &mut s.auto_archive_path,
                         "Automatically select archive path (done.txt)",
                     );
+                    #[cfg(target_os = "linux")]
+                    {
+                        ui.checkbox(&mut s.minimize_to_tray, "Enable system tray");
+                        ui.add_enabled_ui(s.minimize_to_tray, |ui| {
+                            ui.checkbox(&mut s.minimize_on_close, "Hide in the tray on close");
+                        });
+                    }
                     task_font_options(ui, s);
                     ui.horizontal(|ui| {
                         ui.label("Task font size");
@@ -1493,6 +1538,7 @@ impl Desktop {
                         (&mut s.word_wrap, "Apply word wrap to task list"),
                         (&mut s.status_bar, "Display status bar"),
                         (&mut s.debug_logging, "Enable debug logging"),
+                        (&mut s.check_for_updates, "Check for updates on startup"),
                     ] {
                         ui.checkbox(value, label);
                     }
@@ -1602,7 +1648,13 @@ impl Desktop {
                     ) {
                         configure_style(ctx, settings);
                     }
+                    #[cfg(target_os = "linux")]
+                    let tray_changed = self.settings.minimize_to_tray != settings.minimize_to_tray;
                     self.settings = *settings.clone();
+                    #[cfg(target_os = "linux")]
+                    if tray_changed {
+                        self.configure_shell(ctx);
+                    }
                     if let Some(document) = &mut self.document {
                         document.save_method = self.settings.save_method;
                     }
@@ -1619,6 +1671,9 @@ impl Desktop {
 
 impl Desktop {
     fn render(&mut self, ctx: &egui::Context) {
+        self.updates.poll();
+        #[cfg(target_os = "linux")]
+        self.shell.tick(ctx, self.settings.minimize_on_close);
         self.keyboard(ctx);
         if self.last_poll.elapsed() > StdDuration::from_secs(1) {
             self.last_poll = Instant::now();
@@ -1984,6 +2039,9 @@ mod gui_tests {
             let ctx = egui::Context::default();
             configure_style(&ctx, &Settings::default());
             let mut app = Desktop {
+                updates: crate::updates::Notice::default(),
+                #[cfg(target_os = "linux")]
+                shell: Default::default(),
                 settings: Settings::default(),
                 config_dir: dir.path().to_owned(),
                 document: Some(Document::open(path).unwrap()),

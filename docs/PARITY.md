@@ -64,23 +64,22 @@ failure. The maintainer paused this investigation and removed the probe release.
 | Task editing, completion, priorities/dates, archive, sorts, grouping, filters/presets | Implemented; task/file tests and selected GUI flows pass |
 | Windows menus, editor, list, status, owned dialogs | Native controls implemented; remaining WPF metric/dialog differences |
 | Windows resize, maximize, taskbar minimize, restore | Native release smoke check passes; task text reflows when wrapping is enabled |
-| Windows system tray, minimize-on-close, global Ctrl+Alt+M | Implemented; native minimize/restore/close/forced-exit and hotkey message routing and local Windows keyboard-input delivery pass; Linux integration remains |
+| Windows system tray, minimize-on-close, global Ctrl+Alt+M | Implemented; native minimize/restore/close/forced-exit and hotkey message routing and local Windows keyboard-input delivery pass; Linux tray and X11 hotkey implemented, desktop validation pending |
 | Font selection, filter suggestions, debug logging | Windows native full font chooser; scrolling ten-field filter form with suggestions; portable family/weight/size/effects/color and filter suggestions; optional action log |
 | Printing and calendar | Finished: maintainer accepts the native Windows printer dialog and shared HTML preview; embedded preview/exact paper layout are excluded. Title-bar calendar matches the seven-day toggle |
 | Donations | Finished by maintainer decision: donation UI is intentionally omitted |
-| Update notification and locale collation | Original optional version check/website link is not implemented; it is not an automatic installer. Windows and Linux use their system collation |
+| Update notification and locale collation | Opt-in startup notice links to a newer stable GitHub release. Windows and Linux use their system collation |
 | Linux runtime, desktop integration, exact visual/interaction comparison | Still needs validation; portable frontend is present |
 
-Remaining parity work includes Linux
-tray/global hotkey integration, and systematic visual/runtime comparison on both
-platforms. The original optional update notification remains unimplemented. Deferred ideas in `BACKLOG.md` remain out of scope.
+Remaining parity work includes Wayland global shortcuts and systematic visual
+and runtime comparison on both platforms. See `BACKLOG.md` for the checklist.
 
 Implementation and validation status is recorded in `PROGRESS.md`. The working
 port implements the main task/file workflows, eight sorts, grouping, filters,
 presets, date/priority shortcuts, suggestions and configurable rendering.
 
-Known gaps include the optional update notification, Linux tray and global
-hotkey support, desktop theming, and exact WPF metrics.
+Known gaps include Wayland global shortcuts, desktop theming, and exact WPF
+metrics.
 Blank lines and untouched whitespace are retained even when hidden. A changed source
 refuses writes instead of silently reloading and matching raw task strings.
 See the root README for actual feature details and recovery instructions.
@@ -115,11 +114,15 @@ Windows print dialog and browser HTML preview; do not recreate the embedded
 preview. Exact upstream paper layout is not a parity requirement. A donation
 menu is intentionally omitted and is not outstanding work.
 
-The original UpdateChecker optionally fetches Updates.xml at startup, compares
-the advertised version and exposes a website link when it differs from the
-running version (the upstream check does not compare version ordering).
-It does not download or install an update. The Rust port currently performs no
-application-version checks; this is separate from refreshing changed task files.
+The original optionally checks a published version at startup and links to a
+website. Both Rust frontends offer this in Options. The port checks its own
+stable GitHub release in the background and shows Help > View New Release
+when the advertised version is newer. Selecting it opens the browser.
+
+On Linux, tray mode requires a StatusNotifierItem host. The icon and menu can
+hide or restore the window, and the menu can quit the app. Losing the tray host
+restores a hidden window. Ctrl+Alt+M is registered in X11 sessions. Wayland
+global shortcut registration and real desktop validation remain pending.
 
 ## Shortcut and mounted-refresh fixes (2026-10-10)
 

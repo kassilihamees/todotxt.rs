@@ -1,6 +1,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #[cfg(any(not(windows), feature = "portable-ui"))]
 mod desktop;
+#[cfg(target_os = "linux")]
+mod linux_shell;
+mod updates;
 #[cfg(windows)]
 mod windows;
 #[cfg(any(not(windows), feature = "portable-ui"))]

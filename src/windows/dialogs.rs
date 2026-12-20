@@ -136,7 +136,7 @@ impl Dialog {
             Kind::Input { readonly: true, .. } => (500, 450),
             Kind::Input { .. } | Kind::Date { .. } => (390, 160),
             Kind::Filters { .. } => (405, 600),
-            Kind::Options(_) => (510, 660),
+            Kind::Options(_) => (510, 686),
         };
         let mut owner: RECT = zeroed();
         GetWindowRect(self.parent, &mut owner);
@@ -463,6 +463,23 @@ impl Dialog {
                     scale(self.dpi, 35),
                     1,
                 );
+                let updates = child(
+                    self.hwnd,
+                    w!("BUTTON"),
+                    "Check for updates on startup",
+                    WS_TABSTOP | BS_AUTOCHECKBOX as u32,
+                    215,
+                    self.font,
+                );
+                SendMessageW(updates, BM_SETCHECK, usize::from(s.check_for_updates), 0);
+                MoveWindow(
+                    updates,
+                    scale(self.dpi, 12),
+                    scale(self.dpi, 551),
+                    scale(self.dpi, 460),
+                    scale(self.dpi, 23),
+                    1,
+                );
                 let label = child(self.hwnd, w!("STATIC"), "Task font size", 0, 106, self.font);
                 MoveWindow(
                     label,
@@ -712,6 +729,9 @@ impl Dialog {
                 settings.minimize_to_tray = values[12];
                 settings.minimize_on_close = values[13];
                 settings.debug_logging = values[14];
+                settings.check_for_updates =
+                    SendMessageW(GetDlgItem(self.hwnd, 215), BM_GETCHECK, 0, 0)
+                        == BST_CHECKED as isize;
                 settings.save_method =
                     if SendMessageW(GetDlgItem(self.hwnd, 110), CB_GETCURSEL, 0, 0) == 1 {
                         SaveMethod::Direct

@@ -79,6 +79,7 @@ const SUGGEST_ID: usize = 12;
 const SORT_BASE: u16 = 300;
 const PRESET_BASE: u16 = 400;
 const NEW_PRIORITY: u16 = 140;
+const UPDATE_NOTICE: u16 = 141;
 pub(super) fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -181,6 +182,7 @@ struct Native {
     last_width: i32,
     suppress_edit: bool,
     shell: shell::Integration,
+    updates: crate::updates::Notice,
     exiting: bool,
     calendar: bool,
 }
@@ -246,6 +248,7 @@ unsafe fn create(model: Model) -> io::Result<Box<WindowData>> {
         dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
         dwICC: ICC_BAR_CLASSES | ICC_TAB_CLASSES | ICC_STANDARD_CLASSES | ICC_DATE_CLASSES,
     });
+    let updates = crate::updates::Notice::startup(model.settings.check_for_updates);
     let data = Box::new(WindowData {
         app: RefCell::new(Native {
             model,
@@ -263,6 +266,7 @@ unsafe fn create(model: Model) -> io::Result<Box<WindowData>> {
             last_width: 0,
             suppress_edit: false,
             shell: shell::Integration::default(),
+            updates,
             exiting: false,
             calendar: false,
         }),
@@ -499,6 +503,15 @@ unsafe extern "system" fn window_proc(
             return 0;
         }
         WM_TIMER => {
+            if app.updates.poll() {
+                let help = GetSubMenu(GetMenu(hwnd), 5);
+                AppendMenuW(
+                    help,
+                    MF_STRING,
+                    UPDATE_NOTICE as usize,
+                    w!("View &New Release"),
+                );
+            }
             if app.model.date != Local::now().date_naive() {
                 app.model.refresh();
                 app.rebuild(data);
@@ -1157,6 +1170,9 @@ impl Native {
             PRINT => printing::print(self.hwnd, &self.model)?,
             PRINT_PREVIEW => {
                 open::that(self.model.print_preview()?).map_err(io::Error::other)?;
+            }
+            UPDATE_NOTICE => {
+                open::that(crate::updates::RELEASE_PAGE).map_err(io::Error::other)?;
             }
             LOG => {
                 let path = self.model.config_dir.join("error.log");

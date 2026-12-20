@@ -24,8 +24,7 @@ Linux retains the portable egui frontend. Both use the same Rust task/file
 library and preference format.
 Windows controls resize with the window, including maximize/restore. Task text
 reflows when word wrap is enabled; ordinary taskbar minimization is supported.
-Windows system-tray minimization, close-to-tray and tray Exit are implemented;
-Linux tray integration remains a parity gap.
+Windows and Linux support hiding to the tray, restoring and exiting from the tray.
 
 ## Run
 
@@ -306,9 +305,14 @@ embedded preview or exact paper layout is out of scope. Printer cancellation
 was exercised; physical printing has not been validated.
 
 Donations are closed by maintainer decision; no donation menu is planned.
-Linux tray and global hotkey integration remain outstanding. The original optional update notification is not implemented:
-it checked a published application version and offered a website link, without
-downloading or installing updates. This is unrelated to todo.txt auto-refresh.
+On Linux, enable the tray in Options on a desktop with a StatusNotifierItem
+host. Use the tray icon or its menu to hide or restore the window. Ctrl+Alt+M
+is available in X11 sessions. Wayland global shortcuts and real Linux desktop
+validation are still pending.
+
+Enable **Check for updates on startup** in Options to check GitHub for a newer
+stable release. If one is available, **Help > View New Release** opens its page
+in your browser.
 Alphabetical, project and context sorting use the system locale on Windows and
 Linux. The portable frontend supports installed task fonts and weight selection.
 Some malformed-text parsing quirks are not
