@@ -6,6 +6,27 @@ using System;
 using System.Runtime.InteropServices;
 public class TodoPreview {
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    public struct NotifyIcon {
+        public uint Size;
+        public IntPtr Window;
+        public uint ID, Flags, Callback;
+        public IntPtr Icon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string Tip;
+        public uint State, StateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=256)] public string Info;
+        public uint Version;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=64)] public string InfoTitle;
+        public uint InfoFlags;
+        public Guid ItemGuid;
+        public IntPtr BalloonIcon;
+    }
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode)] static extern bool Shell_NotifyIcon(uint message, ref NotifyIcon item);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern uint RegisterWindowMessage(string name);
+    public static bool RemoveTrayIcon(IntPtr window) {
+        var item = new NotifyIcon { Size = (uint)Marshal.SizeOf(typeof(NotifyIcon)), Window = window, ID = 1 };
+        return Shell_NotifyIcon(2, ref item);
+    }
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out Rect r);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int width, int height, uint flags);
@@ -490,8 +511,17 @@ try {
     Await-Condition { [TodoPreview]::IsWindowVisible($root) -and ![TodoPreview]::IsIconic($root) } 'Tray double-click did not restore the window.'
     [void][TodoPreview]::PostMessage($root, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
     Await-Condition { ![TodoPreview]::IsWindowVisible($root) -and !$process.HasExited } 'Close-to-tray did not retain the application.'
+    # Remove only this app's icon and send the same message Explorer sends after restarting.
+    if (![TodoPreview]::RemoveTrayIcon($root)) { throw 'Could not remove the isolated tray icon.' }
+    $taskbarCreated = [TodoPreview]::RegisterWindowMessage('TaskbarCreated')
+    if (!$taskbarCreated) { throw 'Could not register the Explorer restart notification.' }
+    [void][TodoPreview]::SendMessage($root, $taskbarCreated, [IntPtr]::Zero, [IntPtr]::Zero)
+    if (![TodoPreview]::RemoveTrayIcon($root)) { throw 'The Explorer restart notification did not recreate the icon.' }
+    [void][TodoPreview]::SendMessage($root, $taskbarCreated, [IntPtr]::Zero, [IntPtr]::Zero)
+    if ([TodoPreview]::IsWindowVisible($root)) { throw 'Successful icon recovery showed the hidden window.' }
     [void][TodoPreview]::PostMessage($root, 0x312, [IntPtr]1, [IntPtr]::Zero)
     Await-Condition { [TodoPreview]::IsWindowVisible($root) } 'Global hotkey message did not restore the window.'
+    Write-Output 'PASS: tray icon recovery after icon removal and TaskbarCreated.' 
     if ($PhysicalHotkey -and $hotkeyAvailable) {
         if (![TodoPreview]::CtrlAltM()) { throw 'Windows refused Ctrl+Alt+M input injection.' }
         Await-Condition { ![TodoPreview]::IsWindowVisible($root) } 'Actual Ctrl+Alt+M did not hide the window.'
