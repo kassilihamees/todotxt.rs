@@ -93,14 +93,20 @@ pub struct Integration {
 
 impl Integration {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let x11 = cc.window_handle().is_ok_and(|handle| {
+            matches!(
+                handle.as_raw(),
+                RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)
+            )
+        });
         Self {
-            x11: cc.window_handle().is_ok_and(|handle| {
-                matches!(
-                    handle.as_raw(),
-                    RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)
-                )
-            }),
-            ..Self::default()
+            tray: None,
+            events: None,
+            hotkey: None,
+            online: false,
+            hidden: false,
+            exiting: false,
+            x11,
         }
     }
 
@@ -109,10 +115,9 @@ impl Integration {
             if self.hidden {
                 self.restore(ctx);
             }
-            *self = Self {
-                x11: self.x11,
-                ..Self::default()
-            };
+            let x11 = self.x11;
+            *self = Self::default();
+            self.x11 = x11;
             return Ok(());
         }
         if !self.x11 {
