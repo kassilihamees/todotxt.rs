@@ -53,10 +53,11 @@ cargo run --locked --features portable-ui -- --portable-ui
 Enabling the feature includes its dependencies; `--portable-ui` selects that
 frontend. An ordinary Windows build excludes egui, eframe, rfd, and arboard.
 
-On Debian/Ubuntu, install the desktop build libraries:
+On Debian/Ubuntu, install the desktop libraries. X11 also needs the
+keyboard runtime library:
 
 ```sh
-sudo apt install build-essential pkg-config libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+sudo apt install build-essential pkg-config libx11-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev
 ```
 
 Linux file dialogs use the desktop's XDG portal. Install `xdg-desktop-portal`

@@ -64,7 +64,7 @@ failure. The maintainer paused this investigation and removed the probe release.
 | Task editing, completion, priorities/dates, archive, sorts, grouping, filters/presets | Implemented; task/file tests and selected GUI flows pass |
 | Windows menus, editor, list, status, owned dialogs | Native controls implemented; remaining WPF metric/dialog differences |
 | Windows resize, maximize, taskbar minimize, restore | Native release smoke check passes; task text reflows when wrapping is enabled |
-| Windows system tray, minimize-on-close, global Ctrl+Alt+M | Implemented; native minimize/restore/close/forced-exit and hotkey message routing and local Windows keyboard-input delivery pass; Linux tray and global hotkey implemented for X11, desktop validation pending |
+| Windows system tray, minimize-on-close, global Ctrl+Alt+M | Implemented; native minimize/restore/close/forced-exit and hotkey message routing and local Windows keyboard-input delivery pass; Linux X11 tray and global hotkey pass virtual desktop smoke checks |
 | Font selection, filter suggestions, debug logging | Windows native full font chooser; scrolling ten-field filter form with suggestions; portable family/weight/size/effects/color and filter suggestions; optional action log |
 | Printing and calendar | Finished: maintainer accepts the native Windows printer dialog and shared HTML preview; embedded preview/exact paper layout are excluded. Title-bar calendar matches the seven-day toggle |
 | Donations | Finished by maintainer decision: donation UI is intentionally omitted |
@@ -100,8 +100,9 @@ verifies hotkey routing. Local interactive runs with `-PhysicalHotkey` also use
 Windows SendInput to verify Ctrl+Alt+M hide/restore through OS keyboard delivery.
 The actual notification-area right-click menu's Exit item is inspected and
 selected while the window is hidden; both tray Exit and File Exit quit despite
-minimize-on-close. Explorer-restart recovery and physical printing still need
-validation.
+minimize-on-close. The smoke test also removes the icon and sends TaskbarCreated to the test
+window, then verifies registration of a replacement icon. A full Explorer
+restart and physical printing still need validation.
 
 The notification icon now requests Windows version-4 callbacks and handles both
 packed modern and legacy events, following [Microsoft's notification icon

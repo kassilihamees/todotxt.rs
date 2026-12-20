@@ -598,3 +598,5 @@ the replacement icon. This exercises the recovery handler. An actual
 Explorer restart remains a separate desktop check. The isolated Windows smoke
 passed locally. The first X11 run exposed a missing runtime library on the
 runner, so the workflow now installs libxkbcommon-x11 before launching the app.
+The corrected X11 smoke passed all tray and shortcut checks in CI. The hosted
+Windows recovery smoke also passed.
