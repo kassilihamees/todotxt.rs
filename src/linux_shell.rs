@@ -62,7 +62,7 @@ impl ksni::Tray for Tray {
             .map(|(label, event)| {
                 ksni::menu::StandardItem {
                     label: label.into(),
-                    activate: Box::new(move |tray: &mut Self, _| tray.send(event)),
+                    activate: Box::new(move |tray: &mut Self| tray.send(event)),
                     ..Default::default()
                 }
                 .into()
