@@ -2,6 +2,7 @@
 (A) Test direct saves and recovery on the affected rclone mount +todotxt.rs @parity
 (A) Test external-change safeguards on the affected rclone mount +todotxt.rs @parity
 (A) Verify task-file contents after rclone uploads +todotxt.rs @parity
+(B) Add hide and restore from the tray on Wayland +todotxt.rs @parity
 (B) Integrate Wayland global shortcuts +todotxt.rs @parity
 (B) Compare the Windows UI with todotxt.net +todotxt.rs @parity
 (B) Compare the Linux UI with todotxt.net +todotxt.rs @parity

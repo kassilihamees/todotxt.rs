@@ -46,13 +46,16 @@ requirements in the notes below it.
 - [x] (B) **Add font-weight selection to the portable UI.**
   Expose the existing shared weight preference and apply it consistently.
 
-- [x] (B) **Add Linux system-tray support.**
+- [x] (B) **Add X11 system-tray support.**
   StatusNotifierItem provides hide, restore, close-to-tray and Exit. Verify
   behavior with the real Linux desktop task below.
 
 - [x] (B) **Add X11 global-shortcut support.**
   Ctrl+Alt+M toggles the window when Linux tray mode is enabled. Report
   registration conflicts and keep the tray available.
+
+- [ ] (B) **Add hide and restore from the tray on Wayland.**
+  Verify a supported window lifecycle and recovery when the tray host goes away.
 
 - [ ] (B) **Integrate Wayland global shortcuts.**
   Use the desktop portal where supported and validate registration, restore

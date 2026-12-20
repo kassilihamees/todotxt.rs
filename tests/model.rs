@@ -92,6 +92,7 @@ fn old_preferences_keep_safe_defaults_and_new_preferences_round_trip() {
     assert!(!settings.minimize_to_tray);
     assert!(!settings.minimize_on_close);
     assert!(!settings.debug_logging);
+    assert!(!settings.check_for_updates);
     assert_eq!(settings.save_method, SaveMethod::Replace);
     assert_eq!(settings.font_family, "Segoe UI");
     settings.font_family = "Consolas".into();
@@ -104,6 +105,7 @@ fn old_preferences_keep_safe_defaults_and_new_preferences_round_trip() {
     settings.minimize_to_tray = true;
     settings.minimize_on_close = true;
     settings.debug_logging = true;
+    settings.check_for_updates = true;
     settings.save_method = SaveMethod::Direct;
     settings.save(dir.path()).unwrap();
     let restored = Settings::read(dir.path()).unwrap();

@@ -141,7 +141,7 @@ impl Desktop {
             updates: crate::updates::Notice::startup(settings.check_for_updates),
             settings,
             #[cfg(target_os = "linux")]
-            shell: Default::default(),
+            shell: crate::linux_shell::Integration::new(cc),
             config_dir,
             document: None,
             tasks: Vec::new(),
@@ -1488,7 +1488,7 @@ impl Desktop {
                         "Automatically select archive path (done.txt)",
                     );
                     #[cfg(target_os = "linux")]
-                    {
+                    if self.shell.x11 {
                         ui.checkbox(&mut s.minimize_to_tray, "Enable system tray");
                         ui.add_enabled_ui(s.minimize_to_tray, |ui| {
                             ui.checkbox(&mut s.minimize_on_close, "Hide in the tray on close");

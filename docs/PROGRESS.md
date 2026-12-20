@@ -580,7 +580,8 @@ A background request checks the project's latest stable GitHub release
 against the running version. Help links to its release page when a newer
 version is available.
 
-Linux tray mode uses StatusNotifierItem for hiding, restoring and exiting.
+Linux/X11 tray mode uses StatusNotifierItem for hiding, restoring and exiting.
 The window is restored if the tray service disappears. X11 sessions register
-Ctrl+Alt+M and report shortcut conflicts. Real desktop validation and Wayland
-global shortcuts are tracked separately in BACKLOG.md.
+Ctrl+Alt+M and report shortcut conflicts. The window toolkit cannot hide and restore a native Wayland window through its
+visibility API, so tray mode is limited to X11 windows. The backlog tracks
+Wayland tray and global shortcuts alongside real desktop validation.

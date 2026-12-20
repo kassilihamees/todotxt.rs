@@ -4,6 +4,7 @@ use global_hotkey::{
     hotkey::{Code, HotKey, Modifiers},
 };
 use ksni::blocking::{Handle, TrayMethods};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::sync::mpsc::{self, Receiver, Sender};
 
 #[derive(Clone, Copy)]
@@ -87,15 +88,34 @@ pub struct Integration {
     online: bool,
     hidden: bool,
     exiting: bool,
+    pub x11: bool,
 }
 
 impl Integration {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        Self {
+            x11: cc.window_handle().is_ok_and(|handle| {
+                matches!(
+                    handle.as_raw(),
+                    RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)
+                )
+            }),
+            ..Self::default()
+        }
+    }
+
     pub fn configure(&mut self, ctx: &Context, enabled: bool) -> Result<(), String> {
         if !enabled {
             if self.hidden {
                 self.restore(ctx);
             }
-            *self = Self::default();
+            *self = Self {
+                x11: self.x11,
+                ..Self::default()
+            };
+            return Ok(());
+        }
+        if !self.x11 {
             return Ok(());
         }
         if self.tray.as_ref().is_some_and(|tray| !tray.is_closed()) {
@@ -111,10 +131,11 @@ impl Integration {
         })?);
         self.events = Some(receiver);
         self.online = true;
-        // An XWayland grab does not provide a session-wide Wayland shortcut.
-        let wayland = std::env::var("XDG_SESSION_TYPE").is_ok_and(|session| session == "wayland")
+        // A forced XWayland window can hide, but cannot grab a session-wide shortcut.
+        let wayland_session = std::env::var("XDG_SESSION_TYPE")
+            .is_ok_and(|session| session == "wayland")
             || std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty());
-        if !wayland && self.hotkey.is_none() {
+        if !wayland_session && self.hotkey.is_none() {
             let hotkey = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyM);
             let manager = GlobalHotKeyManager::new().map_err(shortcut_error)?;
             manager.register(hotkey).map_err(shortcut_error)?;
