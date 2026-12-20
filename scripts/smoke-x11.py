@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the release app on an isolated X11 display and D-Bus session."""
+"""Exercise the app on an isolated X11 display and D-Bus session."""
 
 import json
 import os

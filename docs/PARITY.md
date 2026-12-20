@@ -195,3 +195,15 @@ Linux uses the collation locale selected by LC_ALL, LC_COLLATE, or LANG, with
 ordinal ordering if locale data cannot be loaded. The locale is local to the
 comparator and leaves global process settings alone. Exact ordering can differ
 between Linux and Windows locale data.
+
+## Wayland tray behavior
+
+The portable frontend uses winit. Its native Wayland backend does not
+implement changing a window's visibility or reversing minimization.
+StatusNotifierItem supplies a tray action but cannot perform either window
+operation. The global shortcut portal can deliver an activation token.
+The app still needs a window restoration path that can use that token.
+
+Validate any Wayland implementation with a compositor and an actual tray
+host. Check close and restore, restoration when the watcher disappears,
+and whether the desktop accepts and applies the configured shortcut.

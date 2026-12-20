@@ -14,7 +14,7 @@ jobs:
           components: rustfmt, clippy
       - name: Linux desktop libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev xvfb xauth openbox xdotool wmctrl dbus-x11 python3-dbus python3-gi
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev xvfb xauth openbox xdotool wmctrl dbus-x11 python3-dbus python3-gi
       - name: Project backlog is synchronized
         run: python scripts/sync-backlog.py --check
       - run: cargo fmt --check
@@ -25,7 +25,6 @@ jobs:
         run: |
           cargo test --locked --features portable-ui
           cargo clippy --locked --all-targets --features portable-ui -- -D warnings
-      - run: cargo build --locked --release
       - name: X11 tray and global shortcut smoke test
         if: runner.os == 'Linux'
         run: |
@@ -38,8 +37,9 @@ jobs:
               if wmctrl -m >/dev/null 2>&1; then break; fi
               sleep 0.1
             done
-            /usr/bin/python3 scripts/smoke-x11.py target/release/todotxt-rs
+            /usr/bin/python3 scripts/smoke-x11.py target/debug/todotxt-rs
           '
+      - run: cargo build --locked --release
       - name: Native Windows controls and file safety
         if: runner.os == 'Windows'
         run: ./scripts/smoke-windows.ps1 -Binary target/release/todotxt-rs.exe

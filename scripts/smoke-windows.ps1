@@ -521,7 +521,7 @@ try {
     if ([TodoPreview]::IsWindowVisible($root)) { throw 'Successful icon recovery showed the hidden window.' }
     [void][TodoPreview]::PostMessage($root, 0x312, [IntPtr]1, [IntPtr]::Zero)
     Await-Condition { [TodoPreview]::IsWindowVisible($root) } 'Global hotkey message did not restore the window.'
-    Write-Output 'PASS: tray icon recovery after icon removal and TaskbarCreated.' 
+    Write-Output 'PASS: tray icon recovery after icon removal and TaskbarCreated.'
     if ($PhysicalHotkey -and $hotkeyAvailable) {
         if (![TodoPreview]::CtrlAltM()) { throw 'Windows refused Ctrl+Alt+M input injection.' }
         Await-Condition { ![TodoPreview]::IsWindowVisible($root) } 'Actual Ctrl+Alt+M did not hide the window.'

@@ -585,3 +585,16 @@ The window is restored if the tray service disappears. X11 sessions register
 Ctrl+Alt+M and report shortcut conflicts. The window toolkit cannot hide and restore a native Wayland window through its
 visibility API, so tray mode is limited to X11 windows. The backlog tracks
 Wayland tray and global shortcuts alongside real desktop validation.
+
+## Desktop smoke coverage
+
+Linux CI now runs the app under an isolated X11 window manager and D-Bus
+session. The smoke script exercises Ctrl+Alt+M, tray activation, close to
+tray, watcher disconnect, re-registration and tray Exit.
+
+The Windows smoke script removes the test window's notification icon,
+sends TaskbarCreated to that window and checks that the shell registered
+the replacement icon. This exercises the recovery handler. An actual
+Explorer restart remains a separate desktop check. The isolated Windows smoke
+passed locally. The first X11 run exposed a missing runtime library on the
+runner, so the workflow now installs libxkbcommon-x11 before launching the app.
