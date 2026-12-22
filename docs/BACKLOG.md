@@ -40,6 +40,10 @@ requirements in the notes below it.
 - [x] (B) **Add calendar selection to portable date dialogs.**
   Use the month calendar for due and threshold dates. Text entry remains available.
 
+- [x] (B) **Restore priority dialog defaults and arrow keys.**
+
+- [x] (B) **Accept named days when postponing tasks.**
+
 - [x] (B) **Add font-family selection to the portable UI.**
   Preserve compatibility with the shared font preferences and native frontend.
 

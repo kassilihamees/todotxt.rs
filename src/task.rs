@@ -58,6 +58,40 @@ pub fn resolve_date(text: &str, today: NaiveDate) -> Option<NaiveDate> {
     }
 }
 
+pub fn step_priority(current: Option<char>, delta: i8) -> char {
+    current.map_or('A', |letter| {
+        let next = i16::from(letter.to_ascii_uppercase() as u8) + i16::from(delta);
+        next.clamp(i16::from(b'A'), i16::from(b'Z')) as u8 as char
+    })
+}
+
+/// A day count moves the existing date. A named day sets an absolute target.
+#[derive(Clone, Copy)]
+pub enum Postponement {
+    Days(i64),
+    Date(NaiveDate),
+}
+
+impl Postponement {
+    pub fn parse(text: &str, today: NaiveDate) -> Option<Self> {
+        let text = text.trim();
+        if let Ok(days) = text.parse::<i64>() {
+            return (-365000..=365000)
+                .contains(&days)
+                .then_some(Self::Days(days));
+        }
+        resolve_date(text, today).map(Self::Date)
+    }
+
+    pub fn apply(self, task: &Task, key: &str, today: NaiveDate) -> String {
+        match self {
+            Self::Days(0) => task.raw.clone(),
+            Self::Days(days) => task.shift_date(key, days, today),
+            Self::Date(date) => task.with_date(key, Some(date)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Task {
     pub raw: String,

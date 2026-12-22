@@ -9,7 +9,7 @@ use std::{
 use todotxt_rs::settings::Settings;
 use todotxt_rs::{
     document::{Document, SaveMethod, atomic_write},
-    task::{Task, parse_date, resolve_date},
+    task::{Postponement, Task, parse_date, resolve_date, step_priority},
     view::{self, Filter, Row, Sort},
 };
 
@@ -474,7 +474,12 @@ impl Desktop {
                 }
             }
             Action::Priority if !self.selection.is_empty() => {
-                self.dialog = Some(Dialog::Priority(String::new()))
+                let priority = self
+                    .selected()
+                    .first()
+                    .and_then(|(_, task)| task.priority)
+                    .unwrap_or('A');
+                self.dialog = Some(Dialog::Priority(priority.to_string()));
             }
             Action::RemovePriority => self.apply(|t| Some(t.with_priority(None))),
             Action::ShiftPriority(delta) => self.apply(|t| Some(t.shifted_priority(delta))),
@@ -1354,6 +1359,22 @@ impl Desktop {
                 Dialog::Priority(text) => {
                     ui.heading("Set Priority");
                     ui.label("Priority (A–Z), or leave blank to remove:");
+                    if ui.memory(|m| m.has_focus(egui::Id::new("dialog_input"))) {
+                        let step = ui.input_mut(|input| {
+                            if input.consume_key(egui::Modifiers::NONE, Key::ArrowUp) {
+                                Some(-1)
+                            } else if input.consume_key(egui::Modifiers::NONE, Key::ArrowDown) {
+                                Some(1)
+                            } else {
+                                None
+                            }
+                        });
+                        if let Some(delta) = step {
+                            let letter = text.chars().next().filter(char::is_ascii_alphabetic);
+                            *text = step_priority(letter, delta).to_string();
+                            self.dialog_focus = true;
+                        }
+                    }
                     dialog_input(ui, text, 80.0, &mut self.dialog_focus);
                 }
                 Dialog::Date(key, text, month) => {
@@ -1408,8 +1429,8 @@ impl Desktop {
                     } else {
                         "Threshold"
                     });
-                    ui.label("Number of days to add to the date:");
-                    dialog_input(ui, text, 80.0, &mut self.dialog_focus);
+                    ui.label("Days to add, today, tomorrow, weekday, or YYYY-MM-DD");
+                    dialog_input(ui, text, f32::INFINITY, &mut self.dialog_focus);
                 }
                 Dialog::Filters(settings) => {
                     ui.heading("Filter");
@@ -1617,18 +1638,15 @@ impl Desktop {
                     self.apply(|t| Some(t.with_date(key, Some(date))));
                 }
                 Dialog::Postpone(key, text) => {
-                    let Ok(days) = text.trim().parse::<i64>() else {
-                        self.fail("Enter a whole number of days.");
+                    let date = self.date;
+                    let Some(postponement) = Postponement::parse(text, date) else {
+                        self.fail("Enter a day count between -365000 and 365000, today, tomorrow, a weekday, or a date.");
                         self.dialog = Some(dialog);
                         return;
                     };
-                    if !(-365000..=365000).contains(&days) {
-                        self.fail("Number of days is out of range.");
-                        self.dialog = Some(dialog);
-                        return;
+                    if !matches!(postponement, Postponement::Days(0)) {
+                        self.apply(|t| Some(postponement.apply(t, key, date)));
                     }
-                    let date = self.date;
-                    self.apply(|t| Some(t.shift_date(key, days, date)));
                 }
                 Dialog::Filters(settings) => {
                     self.settings = *settings.clone();
@@ -2314,6 +2332,16 @@ mod gui_tests {
             h.file()
                 .contains(&format!("due:{}", today() + Duration::days(4)))
         );
+        h.key(Key::P);
+        h.text("today");
+        h.key(Key::Enter);
+        assert!(h.file().contains(&format!("due:{}", today())));
+        h.key(Key::I);
+        assert!(matches!(&h.app.dialog, Some(Dialog::Priority(text)) if text == "C"));
+        h.key(Key::ArrowUp);
+        assert!(matches!(&h.app.dialog, Some(Dialog::Priority(text)) if text == "B"));
+        assert!(h.file().starts_with("(C)"));
+        h.key(Key::Escape);
         h.key(Key::T);
         h.text(" appended");
         h.key(Key::Enter);

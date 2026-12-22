@@ -208,3 +208,13 @@ The app still needs a window restoration path that can use that token.
 Validate any Wayland implementation with a compositor and an actual tray
 host. Check close and restore, restoration when the watcher disappears,
 and whether the desktop accepts and applies the configured shortcut.
+
+
+## Priority and postponement dialogs
+
+Set Priority starts with the selected task's priority, or A if it has no
+priority, and Up/Down edits the letter. Postpone accepts day counts and
+named days in both frontends. A named day sets a date relative to today.
+ISO dates also work. Both postponement commands apply a single edit to the
+chosen date field. The original's named-day threshold path also changes the
+due date. The port limits each command to the field it names.

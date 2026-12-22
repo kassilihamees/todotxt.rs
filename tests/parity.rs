@@ -314,3 +314,31 @@ fn archive_appends_without_losing_active_tasks() {
     );
     assert_eq!(doc.archive(&archive, today()).unwrap(), 0);
 }
+
+#[test]
+fn postponement_relative_words_use_today_and_only_change_the_requested_date() {
+    use todotxt_rs::task::Postponement;
+
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 21).unwrap();
+    let raw = "Plan +demo due:2026-12-01 @desk t:2026-12-02";
+    let task = Task::parse(raw, today);
+    for (input, key, expected) in [
+        (
+            " Tomorrow ",
+            "due",
+            "Plan +demo due:2026-12-22 @desk t:2026-12-02",
+        ),
+        ("mon", "t", "Plan +demo due:2026-12-01 @desk t:2026-12-28"),
+        ("-2", "due", "Plan +demo due:2026-11-29 @desk t:2026-12-02"),
+        ("0", "t", raw),
+    ] {
+        assert_eq!(
+            Postponement::parse(input, today)
+                .unwrap()
+                .apply(&task, key, today),
+            expected
+        );
+    }
+    assert!(Postponement::parse("999999", today).is_none());
+    assert!(Postponement::parse("soon", today).is_none());
+}

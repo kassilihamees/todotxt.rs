@@ -12,13 +12,16 @@ Priorities and dates
 
 Shift+9 starts a new task with priority suggestions, retaining positive filter tags.
 I sets priority A–Z; blank removes it. Alt+Up/Down raises/lowers priority.
-Alt+Left/Right removes priority. S sets due date; Ctrl+S sets threshold date.
+In Set Priority, the letter starts at the selected priority or A. Up/Down
+changes the letter before you confirm. Alt+Left/Right removes priority. S sets due date; Ctrl+S sets threshold date.
 Windows date dialogs offer a calendar dropdown; T selects today and Up/Down
 changes the date by one day while the calendar is closed. Enter accepts; Escape cancels.
 Portable date dialogs offer a Calendar button, a Today button and text entry.
 Up/Down moves the date by one day while the text field has focus.
 Portable Options lets you choose an installed task font and weight.
-P postpones due date; Ctrl+Alt+P postpones threshold date.
+P postpones the due date. Ctrl+Alt+P postpones the threshold date. A day
+count moves the existing date, or counts from today if there is none. Enter
+today, tomorrow, a weekday, or YYYY-MM-DD to set the chosen date directly.
 Ctrl+Alt+Up/Down shifts due date; Ctrl+Up/Down shifts threshold date.
 Left/Right with the same modifiers removes the date.
 Dates accept YYYY-MM-DD, today, tomorrow, and weekdays (mon or monday, etc.).

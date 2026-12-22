@@ -368,6 +368,25 @@ try {
         [void][TodoPreview]::PostMessage($dateDialog, 0x111, [IntPtr]2, [IntPtr]::Zero)
         Await-Condition { ![TodoPreview]::IsWindow($dateDialog) } 'Date dialog Cancel did not close.'
     }
+    [void][TodoPreview]::PostMessage($root, 0x111, [IntPtr]124, [IntPtr]::Zero)
+    Await-Condition { [TodoPreview]::GetDlgItem([TodoPreview]::GetWindow($root, 6), 101) -ne [IntPtr]::Zero } 'Threshold postpone dialog did not open.'
+    $input = [TodoPreview]::GetDlgItem([TodoPreview]::GetWindow($root, 6), 101)
+    [TodoPreview]::TypeText($input, 'today')
+    [void][TodoPreview]::PostMessage($input, 0x100, [IntPtr]13, [IntPtr]::Zero)
+    $thresholdToday = 't:' + (Get-Date).ToString('yyyy-MM-dd')
+    $dueTomorrow = 'due:' + (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+    Await-Condition {
+        [IO.File]::ReadAllLines($todo) | Where-Object { $_.Contains('Native smoke task') -and $_.Contains($thresholdToday) -and $_.Contains($dueTomorrow) }
+    } 'Named day postponement did not change just the threshold.'
+    [void][TodoPreview]::PostMessage($root, 0x111, [IntPtr]117, [IntPtr]::Zero)
+    Await-Condition { [TodoPreview]::GetDlgItem([TodoPreview]::GetWindow($root, 6), 101) -ne [IntPtr]::Zero } 'Priority dialog did not open.'
+    $priorityDialog = [TodoPreview]::GetWindow($root, 6)
+    $priorityEdit = [TodoPreview]::GetDlgItem($priorityDialog, 101)
+    Await-Condition { [TodoPreview]::ControlText($priorityEdit) -eq 'A' } 'Priority did not default to A.'
+    [void][TodoPreview]::PostMessage($priorityEdit, 0x100, [IntPtr]0x28, [IntPtr]::Zero)
+    Await-Condition { [TodoPreview]::ControlText($priorityEdit) -eq 'B' } 'Down did not change the priority draft.'
+    [void][TodoPreview]::PostMessage($priorityDialog, 0x111, [IntPtr]2, [IntPtr]::Zero)
+    Await-Condition { ![TodoPreview]::IsWindow($priorityDialog) } 'Priority Cancel did not close.'
     [void][TodoPreview]::SendMessage($root, 0x111, [IntPtr]127, [IntPtr]::Zero)
     [void][TodoPreview]::SendMessage($root, 0x111, [IntPtr]130, [IntPtr]::Zero)
     [void][TodoPreview]::SendMessage($root, 0x111, [IntPtr]131, [IntPtr]::Zero)

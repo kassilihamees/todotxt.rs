@@ -600,3 +600,15 @@ passed locally. The first X11 run exposed a missing runtime library on the
 runner, so the workflow now installs libxkbcommon-x11 before launching the app.
 The corrected X11 smoke passed all tray and shortcut checks in CI. The hosted
 Windows recovery smoke also passed.
+
+
+## 2026-12-22
+
+Compared task dialogs with the reference source. Both frontends now open
+Set Priority with the selected letter or A and support Up/Down in the field.
+Postpone and Threshold accept named days and ISO dates as well as a numeric
+offset. Named threshold dates change only the threshold field and use one
+document edit. A zero offset leaves the line alone.
+
+The Windows release build, both test configurations, strict Clippy and the
+isolated native dialog smoke test passed.

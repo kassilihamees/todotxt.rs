@@ -105,6 +105,7 @@ enum Kind {
         label: String,
         text: String,
         readonly: bool,
+        priority: bool,
     },
     Filters {
         settings: Box<Settings>,
@@ -186,7 +187,12 @@ impl Dialog {
                     1,
                 );
             }
-            Kind::Input { text, readonly, .. } => {
+            Kind::Input {
+                text,
+                readonly,
+                priority,
+                ..
+            } => {
                 self.edit = child(
                     self.hwnd,
                     w!("EDIT"),
@@ -204,6 +210,9 @@ impl Dialog {
                     101,
                     self.font,
                 );
+                if *priority {
+                    SendMessageW(self.edit, EM_SETLIMITTEXT, 1, 0);
+                }
                 MoveWindow(
                     self.edit,
                     scale(self.dpi, 12),
@@ -648,6 +657,20 @@ impl Dialog {
         ShowWindow(self.suggestions, SW_HIDE);
     }
     unsafe fn key(&mut self, msg: &MSG) -> bool {
+        if matches!(self.kind, Kind::Input { priority: true, .. })
+            && msg.hwnd == self.edit
+            && matches!(msg.wParam as u16, VK_UP | VK_DOWN)
+        {
+            let text = window_text(self.edit);
+            let current = text.chars().next().filter(char::is_ascii_alphabetic);
+            let delta = if msg.wParam == VK_UP as usize { -1 } else { 1 };
+            set_text(
+                self.edit,
+                &todotxt_rs::task::step_priority(current, delta).to_string(),
+            );
+            SendMessageW(self.edit, EM_SETSEL, 0, -1);
+            return true;
+        }
         if matches!(self.kind, Kind::Date { .. }) && msg.hwnd == self.edit {
             if SendMessageW(self.edit, DTM_GETMONTHCAL, 0, 0) != 0 {
                 return false;
@@ -943,6 +966,29 @@ pub(super) unsafe fn input(
             label: label.into(),
             text: text.into(),
             readonly,
+            priority: false,
+        },
+    )? {
+        Some(Kind::Input { text, .. }) => Ok(Some(text)),
+        _ => Ok(None),
+    }
+}
+pub(super) unsafe fn priority(
+    parent: HWND,
+    font: HFONT,
+    dpi: u32,
+    initial: char,
+) -> io::Result<Option<String>> {
+    match show(
+        parent,
+        font,
+        dpi,
+        Kind::Input {
+            title: "Set Priority".into(),
+            label: "Priority A-Z (leave blank to remove)".into(),
+            text: initial.to_string(),
+            readonly: false,
+            priority: true,
         },
     )? {
         Some(Kind::Input { text, .. }) => Ok(Some(text)),

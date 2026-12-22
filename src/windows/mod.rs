@@ -17,7 +17,7 @@ use std::{
 };
 use todotxt_rs::{
     model::Model,
-    task::{Task, resolve_date},
+    task::{Postponement, Task, resolve_date},
     view::{self, Row, Sort},
 };
 use windows_sys::{
@@ -946,15 +946,14 @@ impl Native {
                 self.rebuild(data);
             }
             PRIORITY => {
-                if let Some(text) = dialogs::input(
-                    self.hwnd,
-                    self.fonts[0],
-                    self.dpi,
-                    "Set Priority",
-                    "Priority A–Z (leave blank to remove):",
-                    "",
-                    false,
-                )? {
+                let priority = self
+                    .model
+                    .selected_tasks()
+                    .first()
+                    .and_then(|(_, task)| task.priority)
+                    .unwrap_or('A');
+                if let Some(text) = dialogs::priority(self.hwnd, self.fonts[0], self.dpi, priority)?
+                {
                     let value = text.trim().chars().next().map(|p| p.to_ascii_uppercase());
                     if text.trim().len() > 1 || value.is_some_and(|p| !p.is_ascii_uppercase()) {
                         return Err(io::Error::other(
@@ -1015,25 +1014,20 @@ impl Native {
                     } else {
                         "Threshold"
                     },
-                    "Number of days to add:",
+                    "Days to add, today, tomorrow, weekday, or YYYY-MM-DD",
                     "1",
                     false,
                 )? {
-                    let days = text
-                        .trim()
-                        .parse::<i64>()
-                        .ok()
-                        .filter(|n| (-365000..=365000).contains(n))
-                        .ok_or_else(|| {
-                            io::Error::other(
-                                "Enter a whole number of days between -365000 and 365000.",
-                            )
-                        })?;
                     let date = self.model.date;
-                    self.model.modify(|t| {
-                        Some(t.shift_date(if id == POSTPONE { "due" } else { "t" }, days, date))
+                    let postponement = Postponement::parse(&text, date).ok_or_else(|| {
+                        io::Error::other("Enter a day count between -365000 and 365000, today, tomorrow, a weekday, or a date.")
                     })?;
-                    self.rebuild(data);
+                    if !matches!(postponement, Postponement::Days(0)) {
+                        let key = if id == POSTPONE { "due" } else { "t" };
+                        self.model
+                            .modify(|t| Some(postponement.apply(t, key, date)))?;
+                        self.rebuild(data);
+                    }
                 }
             }
             DUE_UP | DUE_DOWN | DUE_CLEAR | THRESHOLD_UP | THRESHOLD_DOWN | THRESHOLD_CLEAR => {
