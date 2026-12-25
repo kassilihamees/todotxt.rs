@@ -94,7 +94,8 @@ contents unchanged. Archiving appends completed tasks to that destination.
 Archive writes done.txt first. If removing tasks from todo.txt fails, duplicates can
 remain, but tasks are not lost. The error dialog explains partial archive failures.
 
-The README documents build instructions, settings locations and current parity gaps.
+See docs/USER-GUIDE.md for settings locations and docs/FILE-SAFETY.md for recovery.
+See docs/BUILD.md for build instructions and docs/PARITY.md for current gaps.
 
 ## Project task-list launcher (Windows)
 

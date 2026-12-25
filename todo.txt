@@ -24,9 +24,6 @@
 (C) Recheck the file before saving a merged task list +todotxt.rs @deferred
 (C) Watch local task files for changes +todotxt.rs @deferred
 (C) Add reliable change detection for cloud-mounted task files +todotxt.rs @deferred
-(C) Move detailed usage and recovery help into focused guides +todotxt.rs @deferred
-(C) Move build and development instructions into focused guides +todotxt.rs @deferred
-(C) Shorten the README and link the detailed guides +todotxt.rs @deferred
 (D) Raise dated-task priorities as deadlines approach +todotxt.rs @deferred
 (D) Build an Android companion app +todotxt.rs @deferred
 (D) Evaluate whether supporting multiple todo.txt files is worthwhile +todotxt.rs @deferred

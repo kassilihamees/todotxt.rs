@@ -101,7 +101,8 @@ Known gaps include Wayland tray and global shortcuts, desktop theming, and exact
 metrics.
 Blank lines and untouched whitespace are retained even when hidden. A changed source
 refuses writes instead of silently reloading and matching raw task strings.
-See the root README for actual feature details and recovery instructions.
+See the [user guide](USER-GUIDE.md) for feature details and
+[file safety and recovery](FILE-SAFETY.md) for save and reload instructions.
 
 Windows now defaults to Win32 menus, EDIT, owner-drawn LISTBOX, status bar,
 common file dialogs and owned modal windows with native controls. Styled task

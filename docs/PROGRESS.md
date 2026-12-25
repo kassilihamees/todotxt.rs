@@ -626,3 +626,10 @@ separate copies of the fictional fixture. Both saved a new task. Captures at
 two widths showed the same task order and counts, with differences in spacing,
 initial selection and hyperlink wrapping. PARITY.md records the scope of
 the checkpoint and the outstanding desktop and storage checks.
+
+## README and guides
+
+Rewrote the README around the demo, opening a task file, and the current
+Windows checkpoint. Detailed usage, file safety, and development steps now
+live in focused guides. Closed the README backlog items and regenerated the
+project todo.txt.

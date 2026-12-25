@@ -200,16 +200,14 @@ an idea does not authorize its implementation automatically after parity.
   and conflict protection. An iOS companion is conditional on finding a
   maintainer.
 
-- [ ] (C) **Move detailed usage and recovery help into focused guides.**
-  Preserve the useful information currently in the README and reduce
-  duplication.
+- [x] (C) **Move detailed usage and recovery help into focused guides.**
+  See [User guide](USER-GUIDE.md) and [File safety and recovery](FILE-SAFETY.md).
 
-- [ ] (C) **Move build and development instructions into focused guides.**
-  Keep detailed contributor material available through clear links.
+- [x] (C) **Move build and development instructions into focused guides.**
+  See [Build and development](BUILD.md).
 
-- [ ] (C) **Shorten the README and link the detailed guides.**
-  Keep a clear introduction, download/run instructions and essential current
-  limitations on the GitHub front page. Record now; do not reorganize yet.
+- [x] (C) **Shorten the README and link the detailed guides.**
+  The [README](../README.md) leads with how to run the demo and use a task file.
 
 - [ ] (D) **Evaluate whether supporting multiple todo.txt files is worthwhile.**
   First assess real use cases against added complexity in a deliberately
@@ -218,5 +216,4 @@ an idea does not authorize its implementation automatically after parity.
   external-change handling. Evaluate usefulness before deciding scope;
   implementation is not approved.
 
-All entries in this deferred section remain deferred. No application behavior
-changes with this document.
+Open entries in this section remain deferred.
