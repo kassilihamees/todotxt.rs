@@ -639,3 +639,9 @@ project todo.txt.
 Documented BSD 2-Clause for the Rust port and preserved the original todotxt.net
 license verbatim in LICENSE-UPSTREAM. The build guide records which notices to
 include in release archives.
+
+## Rust 1.101 CI repair
+
+Rust 1.101 Clippy found production helpers after the portable GUI test module.
+Moved the test module to the end of desktop.rs. The CI test and lint steps now
+report a failed command's diagnostic in the job annotations.

@@ -2040,6 +2040,105 @@ fn configure_style(ctx: &egui::Context, settings: &Settings) {
     });
 }
 
+#[derive(Clone, Default)]
+struct FilterCompletion {
+    prefix: String,
+    index: usize,
+    dismissed: bool,
+}
+fn filter_editor(
+    ui: &mut egui::Ui,
+    text: &mut String,
+    tasks: &[(usize, Task)],
+    case_sensitive: bool,
+    id: egui::Id,
+) {
+    let state_id = id.with("completion");
+    let mut completion = ui.data_mut(|data| {
+        data.get_temp::<FilterCompletion>(state_id)
+            .unwrap_or_default()
+    });
+    let cursor = egui::TextEdit::load_state(ui.ctx(), id)
+        .and_then(|s| s.cursor.char_range())
+        .map_or(text.chars().count(), |range| range.primary.index);
+    let before: String = text.chars().take(cursor).collect();
+    let start = before
+        .rfind(char::is_whitespace)
+        .map_or(0, |n| n + before[n..].chars().next().unwrap().len_utf8());
+    let prefix = &before[start..];
+    if completion.prefix != prefix {
+        completion.prefix = prefix.into();
+        completion.index = 0;
+        completion.dismissed = false;
+    }
+    let focused = ui.memory(|m| m.has_focus(id));
+    let suggestions = if focused && !completion.dismissed && prefix.starts_with(['+', '@', '(']) {
+        view::suggestions(tasks, prefix, case_sensitive)
+    } else {
+        Vec::new()
+    };
+    completion.index = completion.index.min(suggestions.len().saturating_sub(1));
+    let mut accept = None;
+    if !suggestions.is_empty() {
+        ui.input_mut(|i| {
+            if i.consume_key(egui::Modifiers::NONE, Key::ArrowDown) {
+                completion.index = (completion.index + 1).min(suggestions.len() - 1);
+            }
+            if i.consume_key(egui::Modifiers::NONE, Key::ArrowUp) {
+                completion.index = completion.index.saturating_sub(1);
+            }
+            if i.consume_key(egui::Modifiers::NONE, Key::Tab)
+                || i.consume_key(egui::Modifiers::NONE, Key::Enter)
+                || i.consume_key(egui::Modifiers::NONE, Key::Space)
+            {
+                i.events
+                    .retain(|event| !matches!(event, egui::Event::Text(text) if text == " "));
+                accept = Some(suggestions[completion.index].clone());
+            }
+            if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
+                completion.dismissed = true;
+            }
+        });
+    }
+    let output = egui::TextEdit::multiline(text)
+        .id(id)
+        .desired_width(f32::INFINITY)
+        .desired_rows(3)
+        .show(ui);
+    if !suggestions.is_empty() && !completion.dismissed {
+        egui::Area::new(id.with("suggestions"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(output.response.rect.left_bottom())
+            .show(ui.ctx(), |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    for (n, suggestion) in suggestions.iter().take(8).enumerate() {
+                        if ui
+                            .selectable_label(n == completion.index, suggestion)
+                            .clicked()
+                        {
+                            accept = Some(suggestion.clone());
+                        }
+                    }
+                });
+            });
+    }
+    if let Some(tag) = accept {
+        let tail: String = text.chars().skip(cursor).collect();
+        *text = format!("{}{tag}{tail}", &before[..start]);
+        let mut state = output.state;
+        state
+            .cursor
+            .set_char_range(Some(egui::text::CCursorRange::one(
+                egui::text::CCursor::new(before[..start].chars().count() + tag.chars().count()),
+            )));
+        state.store(ui.ctx(), id);
+        output.response.request_focus();
+        completion.dismissed = true;
+        completion.prefix = tag;
+    }
+    ui.data_mut(|data| data.insert_temp(state_id, completion));
+}
+
 #[cfg(test)]
 mod gui_tests {
     use super::*;
@@ -2375,103 +2474,4 @@ mod gui_tests {
         let _ = h.ctx.run(input, |ctx| h.app.render(ctx));
         assert!(h.file().contains("draft"));
     }
-}
-
-#[derive(Clone, Default)]
-struct FilterCompletion {
-    prefix: String,
-    index: usize,
-    dismissed: bool,
-}
-fn filter_editor(
-    ui: &mut egui::Ui,
-    text: &mut String,
-    tasks: &[(usize, Task)],
-    case_sensitive: bool,
-    id: egui::Id,
-) {
-    let state_id = id.with("completion");
-    let mut completion = ui.data_mut(|data| {
-        data.get_temp::<FilterCompletion>(state_id)
-            .unwrap_or_default()
-    });
-    let cursor = egui::TextEdit::load_state(ui.ctx(), id)
-        .and_then(|s| s.cursor.char_range())
-        .map_or(text.chars().count(), |range| range.primary.index);
-    let before: String = text.chars().take(cursor).collect();
-    let start = before
-        .rfind(char::is_whitespace)
-        .map_or(0, |n| n + before[n..].chars().next().unwrap().len_utf8());
-    let prefix = &before[start..];
-    if completion.prefix != prefix {
-        completion.prefix = prefix.into();
-        completion.index = 0;
-        completion.dismissed = false;
-    }
-    let focused = ui.memory(|m| m.has_focus(id));
-    let suggestions = if focused && !completion.dismissed && prefix.starts_with(['+', '@', '(']) {
-        view::suggestions(tasks, prefix, case_sensitive)
-    } else {
-        Vec::new()
-    };
-    completion.index = completion.index.min(suggestions.len().saturating_sub(1));
-    let mut accept = None;
-    if !suggestions.is_empty() {
-        ui.input_mut(|i| {
-            if i.consume_key(egui::Modifiers::NONE, Key::ArrowDown) {
-                completion.index = (completion.index + 1).min(suggestions.len() - 1);
-            }
-            if i.consume_key(egui::Modifiers::NONE, Key::ArrowUp) {
-                completion.index = completion.index.saturating_sub(1);
-            }
-            if i.consume_key(egui::Modifiers::NONE, Key::Tab)
-                || i.consume_key(egui::Modifiers::NONE, Key::Enter)
-                || i.consume_key(egui::Modifiers::NONE, Key::Space)
-            {
-                i.events
-                    .retain(|event| !matches!(event, egui::Event::Text(text) if text == " "));
-                accept = Some(suggestions[completion.index].clone());
-            }
-            if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
-                completion.dismissed = true;
-            }
-        });
-    }
-    let output = egui::TextEdit::multiline(text)
-        .id(id)
-        .desired_width(f32::INFINITY)
-        .desired_rows(3)
-        .show(ui);
-    if !suggestions.is_empty() && !completion.dismissed {
-        egui::Area::new(id.with("suggestions"))
-            .order(egui::Order::Foreground)
-            .fixed_pos(output.response.rect.left_bottom())
-            .show(ui.ctx(), |ui| {
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    for (n, suggestion) in suggestions.iter().take(8).enumerate() {
-                        if ui
-                            .selectable_label(n == completion.index, suggestion)
-                            .clicked()
-                        {
-                            accept = Some(suggestion.clone());
-                        }
-                    }
-                });
-            });
-    }
-    if let Some(tag) = accept {
-        let tail: String = text.chars().skip(cursor).collect();
-        *text = format!("{}{tag}{tail}", &before[..start]);
-        let mut state = output.state;
-        state
-            .cursor
-            .set_char_range(Some(egui::text::CCursorRange::one(
-                egui::text::CCursor::new(before[..start].chars().count() + tag.chars().count()),
-            )));
-        state.store(ui.ctx(), id);
-        output.response.request_focus();
-        completion.dismissed = true;
-        completion.prefix = tag;
-    }
-    ui.data_mut(|data| data.insert_temp(state_id, completion));
 }
