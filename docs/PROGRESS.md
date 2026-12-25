@@ -633,3 +633,9 @@ Rewrote the README around the demo, opening a task file, and the current
 Windows checkpoint. Detailed usage, file safety, and development steps now
 live in focused guides. Closed the README backlog items and regenerated the
 project todo.txt.
+
+## License clarification
+
+Documented BSD 2-Clause for the Rust port and preserved the original todotxt.net
+license verbatim in LICENSE-UPSTREAM. The build guide records which notices to
+include in release archives.

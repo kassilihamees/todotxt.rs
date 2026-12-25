@@ -61,5 +61,9 @@ tested and what's still open.
 - [Build and development](docs/BUILD.md) for setup and testing
 - [Project backlog](docs/BACKLOG.md) for current work and future ideas
 
-[BSD-2-Clause license](LICENSE). Based on Ben Hughes's todotxt.net, including
-its original icon.
+## License
+
+The Rust port is licensed under [BSD 2-Clause](LICENSE). You can use, modify,
+and redistribute it, including commercially, subject to the license's notice
+requirements. The original code and icon from Ben Hughes's todotxt.net retain
+their [upstream BSD notice](LICENSE-UPSTREAM).

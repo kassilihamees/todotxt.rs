@@ -36,6 +36,12 @@ dependencies. Pass `--portable-ui` to select that frontend at launch.
 cargo run --locked --features portable-ui -- --portable-ui
 ```
 
+## Distribution
+
+Include both [LICENSE](../LICENSE) and [LICENSE-UPSTREAM](../LICENSE-UPSTREAM)
+with source distributions and binary archives. Bundled third-party
+dependencies remain subject to their own license terms.
+
 ## Verification
 
 ```sh

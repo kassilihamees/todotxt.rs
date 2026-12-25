@@ -1,4 +1,4 @@
-//! Task and file behavior translated from todotxt.net (see LICENSE).
+//! Task and file behavior translated from todotxt.net (see LICENSE-UPSTREAM).
 pub mod document;
 pub mod model;
 pub mod printing;
