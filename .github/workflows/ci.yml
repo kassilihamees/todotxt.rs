@@ -18,13 +18,16 @@ jobs:
       - name: Project backlog is synchronized
         run: python scripts/sync-backlog.py --check
       - run: cargo fmt --check
-      - run: cargo test --locked
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Optional Windows portable frontend
+      - name: Test Rust code
+        run: python scripts/ci-diagnostics.py cargo test --locked
+      - name: Lint Rust code
+        run: python scripts/ci-diagnostics.py cargo clippy --locked --all-targets -- -D warnings
+      - name: Test the optional Windows portable frontend
         if: runner.os == 'Windows'
-        run: |
-          cargo test --locked --features portable-ui
-          cargo clippy --locked --all-targets --features portable-ui -- -D warnings
+        run: python scripts/ci-diagnostics.py cargo test --locked --features portable-ui
+      - name: Lint the optional Windows portable frontend
+        if: runner.os == 'Windows'
+        run: python scripts/ci-diagnostics.py cargo clippy --locked --all-targets --features portable-ui -- -D warnings
       - name: X11 tray and global shortcut smoke test
         if: runner.os == 'Linux'
         run: |
