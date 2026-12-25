@@ -33,6 +33,25 @@ Ctrl+S threshold; Alt arrows priority; Ctrl arrows threshold; Ctrl+Alt arrows du
 
 ## Validation and remaining gaps
 
+### Windows parity checkpoint (2026-12-25)
+
+Tag `v0.1.6-windows-parity` marks the tested Windows workflow baseline.
+The native release passed the full smoke test with physical shortcuts and
+Ctrl+Alt+M. Both Windows test configurations and strict Clippy passed.
+
+The official todotxt.net portable 3.3.1.0 and todotxt.rs both opened and saved
+separate copies of the fictional demo. A visual comparison at 540 and 435
+pixels wide checked the menu, editor, list, status bar, and wrapping.
+The tested views agreed on task order and counts. Row spacing, initial
+selection, and long-link line breaks visibly differ between Win32 and WPF.
+A detailed side-by-side review of selection and dialogs remains in the backlog.
+
+Open environment checks include a full Explorer restart, physical printing, and
+the affected rclone mount. The smoke test exercises tray re-registration by
+removing the test icon and delivering Explorer's restart notification to the
+test window. Native Wayland tray and desktop validation are tracked separately.
+
+
 ### Current assessment (2026-11-10)
 
 Core task/file functionality is implemented and covered by regression tests;

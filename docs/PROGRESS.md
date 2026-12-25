@@ -612,3 +612,17 @@ document edit. A zero offset leaves the line alone.
 
 The Windows release build, both test configurations, strict Clippy and the
 isolated native dialog smoke test passed.
+
+## 2026-12-25: Windows parity checkpoint
+
+Built and tested v0.1.6-windows-parity. Native tests (43), tests with the
+portable frontend enabled (53), formatting, strict Clippy in both
+configurations, and the isolated Windows release smoke passed. The smoke
+used physical shortcuts and Ctrl+Alt+M. Its first run timed out at the archive
+picker. The full retry passed, including archive selection and tray recovery.
+
+Compared the official todotxt.net portable 3.3.1.0 with the Rust build using
+separate copies of the fictional fixture. Both saved a new task. Captures at
+two widths showed the same task order and counts, with differences in spacing,
+initial selection and hyperlink wrapping. PARITY.md records the scope of
+the checkpoint and the outstanding desktop and storage checks.

@@ -71,8 +71,9 @@ requirements in the notes below it.
   builds and headless GUI tests do not establish desktop runtime parity.
 
 - [ ] (B) **Compare the Windows UI with todotxt.net.**
-  Check wrapping, spacing, selection and dialog behavior against the running
-  original and captured screenshots.
+  The Windows checkpoint compared the main views at two widths and verified
+  add/save against the running original. Follow up on WPF spacing, wrapping,
+  and initial selection differences, and compare the dialogs in detail.
 
 - [ ] (B) **Compare the Linux UI with todotxt.net.**
   Review the portable frontend for visual and interaction differences. Respect
